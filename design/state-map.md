@@ -10,6 +10,13 @@ MSK time; the API uses UTC. `{…}` — a value substituted from the data.
 
 ## 1. Slots (`GET /api/windows` → `Window.slots[]`)
 
+- Student screen, “Bookable only” off — default on entry. Omit `onlyBookable` from the request and
+  show the full slot list with the “free {count} of {total}” summary.
+- Student screen, “Bookable only” on — request `onlyBookable=true` and show the slots returned by
+  the server. An open window with one or more slots shows “{count} bookable slot” or “{count}
+  bookable slots”, based on the returned list length.
+- Filter on and an open window has `slots: []` — show its date, time and host, followed by
+  “No bookable slots available.” A cancelled window keeps its separate cancelled state.
 - `Window.status = cancelled` — the whole `WindowHeader` in the `cancelled` variant, no grid is shown;
   caption “Window cancelled” and the reason from its bookings; no action.
 - `taken = false`, `bookable = true` — variant `free`, caption “Free”, the action is to select

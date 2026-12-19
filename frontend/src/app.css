@@ -9,3 +9,19 @@
 
 .day-table .field { gap: var(--space-2); }
 .day-table .field input { min-height: 36px; }
+
+.bookable-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  font-weight: 600;
+  cursor: pointer;
+}
+.bookable-filter input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}

@@ -195,7 +195,13 @@ class Service:
         return {"bookable": block is None, "blockReason": block}
 
     def list_windows(
-        self, user_id: str | None, date_from: date, date_to: date, now: datetime | None = None
+        self,
+        user_id: str | None,
+        date_from: date,
+        date_to: date,
+        now: datetime | None = None,
+        *,
+        only_bookable: bool = False,
     ) -> list[dict[str, Any]]:
         """Windows overlapping the period [from, to] by the Europe/Moscow calendar (D-13).
 
@@ -212,7 +218,11 @@ class Service:
                 (to_db(hi), to_db(lo)),
             ).fetchall()
             now = now or self.now()
-            return [self._window_out(c, w, me, now) for w in rows]
+            windows = [self._window_out(c, w, me, now) for w in rows]
+            if only_bookable and me["role"] == "student":
+                for window in windows:
+                    window["slots"] = [slot for slot in window["slots"] if slot["bookable"]]
+            return windows
 
     def cancel_window(self, user_id: str | None, window_id: str) -> dict[str, Any]:
         """§2.5: cancelling a window cancels its active bookings with the reason
