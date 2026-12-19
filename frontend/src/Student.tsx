@@ -13,7 +13,11 @@ interface Props {
 
 /** The student screen — design/screens/student.html. Data comes from the API only. */
 export function Student({ me, users, assignments, onServerTime }: Props) {
-  const [windows, setWindows] = useState<Window[]>([]);
+  const [onlyBookable, setOnlyBookable] = useState(false);
+  const [windowList, setWindowList] = useState<{ windows: Window[]; onlyBookable: boolean }>({
+    windows: [],
+    onlyBookable: false,
+  });
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [serverNow, setServerNow] = useState<Date | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -26,14 +30,18 @@ export function Student({ me, users, assignments, onServerTime }: Props) {
   const [highlight, setHighlight] = useState<string | null>(null);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
+  const loadId = useRef(0);
 
   const hostName = useCallback((id: string) => users.find((u) => u.id === id)?.name ?? id, [users]);
   const title = useCallback((id: string) => assignments.find((a) => a.id === id)?.title ?? id, [assignments]);
 
   const reload = useCallback(async () => {
+    // A response for a previous filter setting can arrive after the current request.
+    const id = ++loadId.current;
     try {
       // My bookings come first: their response carries X-Server-Time, which gives us "today" (not the browser).
       const my = await api.GET("/api/bookings/my");
+      if (id !== loadId.current) return;
       const now = serverTimeOf(my.response);
       setServerNow(now);
       onServerTime(now);
@@ -42,39 +50,50 @@ export function Student({ me, users, assignments, onServerTime }: Props) {
         return;
       }
       const today = msDay(now);
-      const w = await api.GET("/api/windows", { params: { query: { from: today, to: addDays(today, 7) } } });
+      const w = await api.GET("/api/windows", {
+        params: { query: { from: today, to: addDays(today, 7), onlyBookable: onlyBookable ? true : undefined } },
+      });
+      if (id !== loadId.current) return;
       if (!w.data) {
         setLoadState("error");
         return;
       }
       setBookings(my.data);
-      setWindows(w.data);
+      const windows = w.data;
+      setWindowList({ windows, onlyBookable });
+      if (onlyBookable) {
+        setSelected((slotId) => windows.some((window) => window.slots.some((slot) => slot.id === slotId)) ? slotId : null);
+      }
       setLoadState("ready");
     } catch {
-      setLoadState("error");
+      if (id === loadId.current) setLoadState("error");
     }
-  }, [onServerTime]);
+  }, [onlyBookable, onServerTime]);
 
   useEffect(() => {
     // Loading from the server is an external system; setState runs after await, not synchronously.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void reload();
+    return () => {
+      loadId.current += 1;
+    };
   }, [reload]);
 
-  const allSlots = useMemo(() => windows.flatMap((w) => w.slots.map((s) => ({ ...s, window: w }))), [windows]);
-  const selectedSlot = allSlots.find((s) => s.id === selected) ?? null;
+  const allSlots = useMemo(() => windowList.windows.flatMap((w) => w.slots.map((s) => ({ ...s, window: w }))), [windowList]);
+  const showWindows = loadState !== "loading" && windowList.onlyBookable === onlyBookable;
+  const selectedSlot = showWindows ? allSlots.find((s) => s.id === selected) ?? null : null;
   const bookingBySlot = useMemo(() => new Map(bookings.filter((b) => b.status === "active").map((b) => [b.slotId, b])), [bookings]);
 
   async function book() {
-    if (!selectedSlot || !assignmentId) return;
+    if (!selectedSlot || !assignmentId || pending) return;
     setPending(true);
     setFormBanner(null);
     const { data, error } = await api.POST("/api/bookings", { body: { slotId: selectedSlot.id, assignmentId } });
-    setPending(false);
     if (data) {
       setFormBanner({ view: bookedView(data, { assignmentTitle: title(data.assignmentId), host: hostName(selectedSlot.window.hostId) }) });
       setSelected(null);
       await reload();
+      setPending(false);
       return;
     }
     const err = asApiError(error);
@@ -92,12 +111,13 @@ export function Student({ me, users, assignments, onServerTime }: Props) {
       setSelected(null);
     }
     if (view.then === "reload" || view.then === "mark-lost") await reload();
+    setPending(false);
   }
 
   async function cancel(b: Booking) {
+    if (pending || loadState === "loading") return;
     setPending(true);
     const { error } = await api.POST("/api/bookings/{bookingId}/cancel", { params: { path: { bookingId: b.id } }, body: {} });
-    setPending(false);
     setConfirmId(null);
     if (error) {
       const view = errorView(asApiError(error).code, { place: "cancel", host: hostName(windowOf(b)?.hostId ?? "") });
@@ -108,9 +128,10 @@ export function Student({ me, users, assignments, onServerTime }: Props) {
       setFormBanner(null);
     }
     await reload();
+    setPending(false);
   }
 
-  const windowOf = (b: Booking) => windows.find((w) => w.id === b.windowId);
+  const windowOf = (b: Booking) => windowList.windows.find((w) => w.id === b.windowId);
 
   function gotoBooking(id: string) {
     setHighlight(id);
@@ -142,11 +163,23 @@ export function Student({ me, users, assignments, onServerTime }: Props) {
 
       <div className="layout-2">
         <div className="stack-lg">
+          <label className="bookable-filter">
+            <input
+              type="checkbox"
+              checked={onlyBookable}
+              disabled={pending}
+              onChange={(event) => {
+                setLoadState("loading");
+                setOnlyBookable(event.target.checked);
+              }}
+            />
+            Bookable only
+          </label>
           {loadState === "loading" && <SkeletonGrid />}
-          {loadState === "ready" && windows.length === 0 && (
+          {loadState === "ready" && windowList.windows.length === 0 && (
             <p className="muted">No windows this week. A teacher publishes windows in advance — check back later.</p>
           )}
-          {windows.map((w) =>
+          {showWindows && windowList.windows.map((w) =>
             w.status === "cancelled" ? (
               <section key={w.id} className="panel window--cancelled" aria-labelledby={`${w.id}-title`}>
                 <div className="window-header">
@@ -167,11 +200,22 @@ export function Student({ me, users, assignments, onServerTime }: Props) {
                   <span className="window-header__meta">
                     Hosted by {hostName(w.hostId)} · {w.slotMinutes}-minute slots
                   </span>
-                  <span className="window-header__stats">
-                    free {w.slots.filter((s) => !s.taken && s.bookable).length} of {w.slots.length}
-                  </span>
+                  {onlyBookable ? (
+                    w.slots.length > 0 && (
+                      <span className="window-header__stats">
+                        {w.slots.length} bookable {w.slots.length === 1 ? "slot" : "slots"}
+                      </span>
+                    )
+                  ) : (
+                    <span className="window-header__stats">
+                      free {w.slots.filter((s) => !s.taken && s.bookable).length} of {w.slots.length}
+                    </span>
+                  )}
                 </div>
-                <fieldset className="slot-grid">
+                {onlyBookable && w.slots.length === 0 && (
+                  <p className="muted" style={{ marginTop: "var(--space-3)" }}>No bookable slots available.</p>
+                )}
+                <fieldset className="slot-grid" hidden={onlyBookable && w.slots.length === 0}>
                   <legend className="visually-hidden">
                     Slots of the {fmtDay(w.startsAt)} window, {fmtTime(w.startsAt)}–{fmtTime(w.endsAt)}
                   </legend>
@@ -206,12 +250,12 @@ export function Student({ me, users, assignments, onServerTime }: Props) {
                       );
                     })}
                   </div>
-                  <div className="slot-legend" aria-hidden="true">
+                  {!onlyBookable && <div className="slot-legend" aria-hidden="true">
                     <span><i style={{ background: "var(--slot-free-bg)", boxShadow: "inset 0 0 0 1px var(--slot-free-border)" }} />Free</span>
                     <span><i style={{ background: "var(--slot-taken-bg)", boxShadow: "inset 0 0 0 1px var(--slot-taken-border)" }} />Taken</span>
                     <span><i style={{ background: "var(--slot-mine-bg)", boxShadow: "inset 0 0 0 2px var(--slot-mine-border)" }} />Your booking</span>
                     <span><i style={{ background: "var(--slot-closed-bg)", boxShadow: "inset 0 0 0 1px var(--border)" }} />Less than 2 hours to the start</span>
-                  </div>
+                  </div>}
                 </fieldset>
               </section>
             ),
@@ -301,7 +345,7 @@ export function Student({ me, users, assignments, onServerTime }: Props) {
                   {cardBanner?.id === b.id && (
                     <Banner view={cardBanner.view}>
                       {cardBanner.view.retry && (
-                        <button type="button" className="btn btn--secondary" onClick={() => void cancel(b)}>
+                        <button type="button" className="btn btn--secondary" disabled={pending || loadState === "loading"} onClick={() => void cancel(b)}>
                           Try again
                         </button>
                       )}
@@ -317,7 +361,7 @@ export function Student({ me, users, assignments, onServerTime }: Props) {
                     (confirmId === b.id ? (
                       <div className="booking__confirm">
                         <span>Cancel the booking at {fmtTime(b.startsAt)}?</span>
-                        <button type="button" className="btn btn--danger-quiet" disabled={pending} onClick={() => void cancel(b)}>
+                        <button type="button" className="btn btn--danger-quiet" disabled={pending || loadState === "loading"} onClick={() => void cancel(b)}>
                           Yes, cancel
                         </button>
                         <button type="button" className="btn btn--secondary" onClick={() => setConfirmId(null)}>

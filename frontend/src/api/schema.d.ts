@@ -566,6 +566,14 @@ export interface operations {
                 from: string;
                 /** @example 2026-12-10 */
                 to: string;
+                /**
+                 * @description When `true` for a student, the server includes only slots whose computed
+                 *     `bookable` flag is `true` (REG-QUEUE-2 §3.3–3.5, §6.1). Every window remains in
+                 *     the response, with `slots: []` if it has no bookable slots. Omission or `false`
+                 *     returns the full slot lists. Teacher and assistant requests return full slot lists.
+                 *     The `Window` and `Slot` schemas apply in both modes.
+                 */
+                onlyBookable?: boolean;
             };
             header?: never;
             path?: never;

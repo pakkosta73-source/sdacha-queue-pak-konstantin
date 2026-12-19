@@ -6,6 +6,24 @@
 <title>Book a submission — Sdacha Queue</title>
 <link rel="stylesheet" href="../tokens.css">
 <link rel="stylesheet" href="../components.css">
+<style>
+  .bookable-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--touch-min);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .bookable-filter input {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .student-windows [hidden] { display: none; }
+</style>
 </head>
 <body>
 <!--
@@ -44,50 +62,75 @@
 
   <div class="layout-2">
     <!-- Left column: the windows -->
-    <div class="stack-lg">
+    <div class="stack-lg student-windows">
+      <label class="bookable-filter">
+        <input type="checkbox" id="bookable-only" autocomplete="off">
+        Bookable only
+      </label>
+
       <section class="panel" aria-labelledby="w1-title" data-od-id="window-w-1">
         <div class="window-header">
           <h2 id="w1-title" class="window-header__date">Thu, 3 December</h2>
           <span class="window-header__time">15:00–18:00</span>
           <span class="window-header__meta">Hosted by Ilya Petrov · 15-minute slots</span>
-          <span class="window-header__stats">free 5 of 12</span>
+          <span class="window-header__stats" data-full-list>free 5 of 12</span>
+          <span class="window-header__stats" data-filtered-list hidden>5 bookable slots</span>
         </div>
 
         <fieldset class="slot-grid">
           <legend class="visually-hidden">Slots of the 3 December window, 15:00–18:00</legend>
           <div class="slot-grid__items">
-            <label class="slot slot--closed"><input type="radio" name="slot" value="w-1-0000" disabled>
+            <label class="slot slot--closed" data-full-list><input type="radio" name="slot" value="w-1-0000" disabled>
               <span class="slot__face"><span class="slot__time">15:00</span><span class="slot__label"><svg aria-hidden="true"><use href="#i-lock"/></svg>Booking closed</span></span></label>
-            <label class="slot slot--mine"><input type="radio" name="slot" value="w-1-0100" disabled>
+            <label class="slot slot--mine" data-full-list><input type="radio" name="slot" value="w-1-0100" disabled>
               <span class="slot__face"><span class="slot__time">15:15</span><span class="slot__label"><svg aria-hidden="true"><use href="#i-check"/></svg>Yours: Lab 2</span></span></label>
             <label class="slot slot--free"><input type="radio" name="slot" value="w-1-0200" checked aria-describedby="booking-error">
               <span class="slot__face"><span class="slot__time">15:30</span><span class="slot__label">Selected</span></span></label>
-            <label class="slot slot--taken"><input type="radio" name="slot" value="w-1-0300" disabled>
+            <label class="slot slot--taken" data-full-list><input type="radio" name="slot" value="w-1-0300" disabled>
               <span class="slot__face"><span class="slot__time">15:45</span><span class="slot__label">Taken</span></span></label>
-            <label class="slot slot--taken"><input type="radio" name="slot" value="w-1-0400" disabled>
+            <label class="slot slot--taken" data-full-list><input type="radio" name="slot" value="w-1-0400" disabled>
               <span class="slot__face"><span class="slot__time">16:00</span><span class="slot__label">Taken</span></span></label>
             <label class="slot slot--free"><input type="radio" name="slot" value="w-1-0500">
               <span class="slot__face"><span class="slot__time">16:15</span><span class="slot__label">Free</span></span></label>
-            <label class="slot slot--taken"><input type="radio" name="slot" value="w-1-0600" disabled>
+            <label class="slot slot--taken" data-full-list><input type="radio" name="slot" value="w-1-0600" disabled>
               <span class="slot__face"><span class="slot__time">16:30</span><span class="slot__label">Taken</span></span></label>
             <label class="slot slot--free"><input type="radio" name="slot" value="w-1-0700">
               <span class="slot__face"><span class="slot__time">16:45</span><span class="slot__label">Free</span></span></label>
-            <label class="slot slot--mine"><input type="radio" name="slot" value="w-1-0800" disabled>
+            <label class="slot slot--mine" data-full-list><input type="radio" name="slot" value="w-1-0800" disabled>
               <span class="slot__face"><span class="slot__time">17:00</span><span class="slot__label"><svg aria-hidden="true"><use href="#i-check"/></svg>Yours: HW-3</span></span></label>
-            <label class="slot slot--taken"><input type="radio" name="slot" value="w-1-0900" disabled>
+            <label class="slot slot--taken" data-full-list><input type="radio" name="slot" value="w-1-0900" disabled>
               <span class="slot__face"><span class="slot__time">17:15</span><span class="slot__label">Taken</span></span></label>
             <label class="slot slot--free"><input type="radio" name="slot" value="w-1-1000">
               <span class="slot__face"><span class="slot__time">17:30</span><span class="slot__label">Free</span></span></label>
             <label class="slot slot--free"><input type="radio" name="slot" value="w-1-1100">
               <span class="slot__face"><span class="slot__time">17:45</span><span class="slot__label">Free</span></span></label>
           </div>
-          <div class="slot-legend" aria-hidden="true">
+          <div class="slot-legend" aria-hidden="true" data-full-list>
             <span><i style="background:var(--slot-free-bg);box-shadow:inset 0 0 0 1px var(--slot-free-border)"></i>Free</span>
             <span><i style="background:var(--slot-taken-bg);box-shadow:inset 0 0 0 1px var(--slot-taken-border)"></i>Taken</span>
             <span><i style="background:var(--slot-mine-bg);box-shadow:inset 0 0 0 2px var(--slot-mine-border)"></i>Your booking</span>
             <span><i style="background:var(--slot-closed-bg);box-shadow:inset 0 0 0 1px var(--border)"></i>Less than 2 hours to the start</span>
           </div>
         </fieldset>
+      </section>
+
+      <section class="panel" aria-labelledby="w3-title" data-od-id="window-w-3">
+        <div class="window-header">
+          <h2 id="w3-title" class="window-header__date">Fri, 4 December</h2>
+          <span class="window-header__time">09:00–09:30</span>
+          <span class="window-header__meta">Hosted by Maria Orlova · 15-minute slots</span>
+          <span class="window-header__stats" data-full-list>free 0 of 2</span>
+        </div>
+        <fieldset class="slot-grid" data-full-list>
+          <legend class="visually-hidden">Slots of the 4 December window, 09:00–09:30</legend>
+          <div class="slot-grid__items">
+            <label class="slot slot--taken"><input type="radio" name="slot" value="w-3-0000" disabled>
+              <span class="slot__face"><span class="slot__time">09:00</span><span class="slot__label">Taken</span></span></label>
+            <label class="slot slot--taken"><input type="radio" name="slot" value="w-3-0100" disabled>
+              <span class="slot__face"><span class="slot__time">09:15</span><span class="slot__label">Taken</span></span></label>
+          </div>
+        </fieldset>
+        <p class="muted" style="margin-top:var(--space-3)" data-filtered-list hidden>No bookable slots available.</p>
       </section>
 
       <section class="panel window--cancelled" aria-labelledby="w2-title" data-od-id="window-w-2">
@@ -173,5 +216,17 @@
     </aside>
   </div>
 </main>
+<script>
+  const bookableOnly = document.getElementById("bookable-only");
+  // The mockup shows two fixed examples of a server response.
+  bookableOnly.addEventListener("change", () => {
+    for (const element of document.querySelectorAll("[data-full-list]")) {
+      element.hidden = bookableOnly.checked;
+    }
+    for (const element of document.querySelectorAll("[data-filtered-list]")) {
+      element.hidden = !bookableOnly.checked;
+    }
+  });
+</script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sdacha Queue API
-  version: 0.2.1
+  version: 0.3.0
   summary: Students booking slots to submit course assignments
   description: |
     The single contract for backend and frontend. Booking, cancellation and attendance
@@ -111,6 +111,18 @@ paths:
             type: string
             format: date
           example: '2026-12-10'
+        - name: onlyBookable
+          in: query
+          required: false
+          description: |
+            When `true` for a student, the server includes only slots whose computed
+            `bookable` flag is `true` (REG-QUEUE-2 §3.3–3.5, §6.1). Every window remains in
+            the response, with `slots: []` if it has no bookable slots. Omission or `false`
+            returns the full slot lists. Teacher and assistant requests return full slot lists.
+            The `Window` and `Slot` schemas apply in both modes.
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: Windows overlapping the period

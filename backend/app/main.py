@@ -11,7 +11,7 @@ import re
 from datetime import date
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Header, Request, Response
+from fastapi import Depends, FastAPI, Header, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -137,8 +137,9 @@ def create_app(store: Store | None = None, clock: Clock | None = None, *, demo: 
         to: date = Depends(_date_param("to")),
         s: Service = Depends(svc),
         x_user_id: str | None = UserId,
+        only_bookable: bool = Query(default=False, alias="onlyBookable"),
     ):
-        return s.list_windows(x_user_id, from_, to, server_time(s, response))
+        return s.list_windows(x_user_id, from_, to, server_time(s, response), only_bookable=only_bookable)
 
     @app.post("/api/windows", response_model=Window, status_code=201)
     def create_window(body: WindowCreate, s: Service = Depends(svc), x_user_id: str | None = UserId):

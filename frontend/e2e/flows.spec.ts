@@ -4,6 +4,7 @@
  * creates its own "today" windows through the API, as a teacher would.
  */
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import type { Window } from "../src/api/client";
 
 const API = "http://127.0.0.1:8010";
 const SHOTS = "test-results/shots"; // relative to frontend/; test-results/ is in .gitignore
@@ -82,6 +83,66 @@ test("student: booking, «already booked for the assignment» refusal, cancellat
   expect((await again).status()).toBe(201);
   await expect(page.getByTestId("slot-w-1-1600")).toHaveAttribute("data-variant", "mine");
   await page.screenshot({ path: `${SHOTS}/student-after-cancel.png`, fullPage: true, animations: "disabled" });
+});
+
+test("student: toggling bookable slots keeps empty windows and allows booking", async ({ page, request }) => {
+  const mixed = await asTeacher(request, "/api/windows", {
+    startsAt: "2026-12-03T12:15:00Z",
+    endsAt: "2026-12-03T13:15:00Z",
+    slotMinutes: 30,
+    hostId: "u-as-1",
+  });
+  const empty = await asTeacher(request, "/api/windows", {
+    startsAt: "2026-12-03T11:45:00Z",
+    endsAt: "2026-12-03T12:00:00Z",
+    slotMinutes: 15,
+    hostId: "u-as-1",
+  });
+  const waitForWindows = () => page.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/api/windows" && response.request().method() === "GET",
+  );
+  const initial = waitForWindows();
+  await login(page, "Anna Smirnova");
+  expect(new URL((await initial).url()).searchParams.has("onlyBookable")).toBe(false);
+  const toggle = page.getByRole("checkbox", { name: "Bookable only" });
+  const lateSlot = page.getByTestId(`slot-${mixed.id}-1515`);
+  const freeSlot = page.getByTestId(`slot-${mixed.id}-1545`);
+  const emptyWindow = page.getByTestId(`window-${empty.id}`);
+  await expect(toggle).not.toBeChecked();
+  await expect(lateSlot).toBeVisible();
+  await expect(emptyWindow.getByRole("radio")).toHaveCount(1);
+
+  const filtered = waitForWindows();
+  await toggle.check();
+  const response = await filtered;
+  expect(response.ok()).toBe(true);
+  expect(new URL(response.url()).searchParams.get("onlyBookable")).toBe("true");
+  const returned: Window[] = await response.json();
+  expect(returned.find((w) => w.id === mixed.id)?.slots).toMatchObject([
+    { id: mixed.slots[1].id, bookable: true },
+  ]);
+  expect(returned.find((w) => w.id === empty.id)?.slots).toEqual([]);
+  await expect(lateSlot).toHaveCount(0);
+  await expect(freeSlot).toBeVisible();
+  await expect(page.getByTestId(`window-${mixed.id}`)).toContainText("1 bookable slot");
+  await expect(emptyWindow.getByRole("heading")).toBeVisible();
+  await expect(emptyWindow.getByText("No bookable slots available.")).toBeVisible();
+
+  await freeSlot.click();
+  await page.getByLabel("Assignment").selectOption({ label: "HW-1. Numerical errors" });
+  const created = page.waitForResponse((r) => r.url().endsWith("/api/bookings") && r.request().method() === "POST");
+  const refreshed = waitForWindows();
+  await page.getByRole("button", { name: "Book 15:45" }).click();
+  expect((await created).status()).toBe(201);
+  expect(new URL((await refreshed).url()).searchParams.get("onlyBookable")).toBe("true");
+  await expect(page.getByTestId(`window-${mixed.id}`).getByText("No bookable slots available.")).toBeVisible();
+
+  const unfiltered = waitForWindows();
+  await toggle.uncheck();
+  expect(new URL((await unfiltered).url()).searchParams.has("onlyBookable")).toBe(false);
+  await expect(lateSlot).toBeVisible();
+  await expect(freeSlot).toHaveAttribute("data-variant", "mine");
+  await expect(emptyWindow.getByRole("radio")).toHaveCount(1);
 });
 
 test("teacher: marking a no-show in the day schedule", async ({ page, request }) => {
