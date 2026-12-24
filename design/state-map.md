@@ -137,3 +137,28 @@ bookings.”; the day schedule — “Could not load the day schedule.”.
 
 Empty states: for a student — “No windows this week. A teacher publishes windows in advance — check
 back later”; in the day schedule — “No windows on this day”.
+
+## 7. Pending design handoff for temporary booking closure
+
+This section records the required visual distinction for a future change. Add an observable
+state-map row once the behaviour is approved and the contract supplies the window-level state
+and its reason.
+
+- **Teacher day schedule.** Show which window the teacher is acting on. The flow should let an
+  authorised teacher select a window, enter a reason and close booking. After the server confirms
+  the change, show that booking is closed for that window and offer reopening to an authorised
+  teacher. After reopening, show the updated state from the server. The owner still needs to
+  settle who may close or reopen each window and how closure affects existing bookings.
+- **Window with booking temporarily closed.** Keep the window visible in the student schedule.
+  At window level, show “Booking closed” and the reason entered by the teacher. Prevent student
+  booking actions for this window. Distinguish the window treatment from cancellation, an occupied
+  slot and slot-level restrictions such as the two-hour rule. Use text and placement to make the
+  distinction visible without relying on colour.
+- **After reopening.** Use the current server response to restore the usual slot states and
+  actions, including any remaining restrictions.
+
+When reviewing the design, verify the close and reopen actions on the selected window in the
+teacher day schedule. In the student schedule, compare the closed window with the existing states
+listed above and verify the reason and the transition back to normal rendering. Follow the
+[booking availability handoff](../docs/process/WORKFLOW.md#handoff-for-changes-to-booking-availability)
+for product decisions and contract mapping.

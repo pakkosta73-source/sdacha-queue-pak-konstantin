@@ -21,6 +21,7 @@ on its own.
    `issue-triage` adds labels, checks whether "Given/When/Then" is present and whether the §N.M
    references exist, and adds AI questions to the author (the answer must match a JSON schema).
    Human: the author answers, the owner removes `needs-*` and takes the task into work.
+   For changes to booking availability, follow the [handoff below](#handoff-for-changes-to-booking-availability).
 2. **Specification.** The developer with an agent writes `openspec/changes/<id>/` — proposal, tasks
    and a spec delta. Machine: `openspec validate --strict`, `check_refs`. The reviewer approves it
    in the PR.
@@ -43,6 +44,27 @@ on its own.
 8. **Release.** The developer pushes a `vX.Y.Z` tag, a draft Release is built from it. Machine:
    `release` — a changelog from commits and an AI draft of the notes. **The owner edits and
    publishes.**
+
+## Handoff for changes to booking availability
+
+1. **Resolve product questions before specifying behaviour.** In the issue or proposal, record
+   the intended transitions, the affected roles and existing records, and any unresolved questions.
+   Link each rule to the active reglament or an approved owner decision. Ask the owner to resolve
+   gaps or conflicts before drafting normative scenarios for the affected behaviour. A triage
+   label confirms that intake checks passed and still requires this review.
+2. **Give each agent the same scenario references.** In the OpenSpec tasks, link the approved
+   rules, scenario names, affected state-map rows and contract operations. Give design, backend
+   and frontend agents those links explicitly, including files outside their assigned diff.
+   Sequence the work as specification, design and contract, then tests and implementation.
+   Carry unresolved questions in the handoff so an agent can flag a blocked task.
+3. **Review the read and write paths together.** In the PR, link each changed scenario to its
+   state-map row, API response or refusal, and verification evidence. For a state transition,
+   cover the schedule response, a direct booking attempt after a previously available slot
+   becomes unavailable, and the result after reversing the transition if it is reversible.
+   Compare the schedule and booking decision for the same role and server state, and cover any
+   approved priority between overlapping refusals. Verify the visible state and reason in the
+   relevant browser flow. The reviewer checks this trace even when CI is green or AI review is
+   skipped.
 
 ## Rules for AI steps
 
